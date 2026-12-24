@@ -16,6 +16,7 @@ def client(monkeypatch, tmp_path):
     store.init()
     monkeypatch.setattr(accounts, 'identity', lambda token: {'uid': token, 'email': token + '@example.org'})
     monkeypatch.setattr(accounts, 'configured', lambda: True)
+    monkeypatch.setattr(accounts, 'ready', lambda: True)
     monkeypatch.setattr(web.jobs, 'submit', Mock())
     monkeypatch.setattr(web, '_hits', web.defaultdict(web.deque))
     for key in ('GOOGLE_CLIENT_ID', 'GOOGLE_CLIENT_SECRET', 'GOOGLE_REDIRECT_URI', 'FIREBASE_LOGIN_URI', 'FIREBASE_WEB_API_KEY'):

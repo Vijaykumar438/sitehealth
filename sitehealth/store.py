@@ -1,12 +1,26 @@
 """SQLite persistence for audits (shareable report links)."""
 import json
 import os
+import re
 import secrets
 import sqlite3
 import threading
+import tempfile
 import time
 
-DB_PATH = os.environ.get("SITEHEALTH_DB", os.path.join(os.path.dirname(os.path.dirname(__file__)), "data", "sitehealth.db"))
+
+def _default_db_path():
+    configured = os.environ.get("SITEHEALTH_DB")
+    if configured:
+        return configured
+    if os.environ.get("VERCEL") == "1":
+        # Vercel bundles are read-only; /tmp is writable but ephemeral per function instance.
+        project = re.sub(r"[^A-Za-z0-9_-]", "_", os.environ.get("VERCEL_PROJECT_ID", "sitehealth"))
+        return os.path.join(tempfile.gettempdir(), project + "-sitehealth.db")
+    return os.path.join(os.path.dirname(os.path.dirname(__file__)), "data", "sitehealth.db")
+
+
+DB_PATH = _default_db_path()
 _lock = threading.Lock()
 
 

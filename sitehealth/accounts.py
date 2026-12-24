@@ -4,6 +4,7 @@ import gzip
 import hashlib
 import json
 import os
+from pathlib import Path
 import re
 import secrets
 import time
@@ -11,7 +12,7 @@ from urllib.parse import urlencode
 
 import firebase_admin
 import requests
-from firebase_admin import auth, firestore
+from firebase_admin import auth, credentials, firestore
 
 from . import google
 
@@ -22,8 +23,28 @@ def configured():
         'GOOGLE_CLIENT_ID', 'GOOGLE_CLIENT_SECRET', 'SECRET_KEY'))
 
 
-if configured():
-    firebase_admin.initialize_app(options={'projectId': os.environ['FIREBASE_PROJECT_ID']})
+def server_credentials_configured():
+    if os.getenv('FIREBASE_SERVICE_ACCOUNT_JSON', '').strip():
+        return True
+    path = os.getenv('GOOGLE_APPLICATION_CREDENTIALS', '').strip()
+    if path and Path(path).is_file():
+        return True
+    if os.getenv('VERCEL') == '1':
+        return False
+    adc_file = (Path(os.getenv('APPDATA', str(Path.home()))) / 'gcloud' /
+                'application_default_credentials.json') if os.name == 'nt' else (
+                Path.home() / '.config/gcloud/application_default_credentials.json')
+    return adc_file.is_file() or bool(os.getenv('K_SERVICE'))
+
+
+def ready():
+    return configured() and server_credentials_configured()
+
+
+if ready():
+    raw_credential = os.getenv('FIREBASE_SERVICE_ACCOUNT_JSON', '').strip()
+    credential = credentials.Certificate(json.loads(raw_credential)) if raw_credential else None
+    firebase_admin.initialize_app(credential=credential, options={'projectId': os.environ['FIREBASE_PROJECT_ID']})
 
 
 def login_url(state):

@@ -103,7 +103,7 @@ def unavailable(error=None):
 
 @app.get('/auth/login')
 def login():
-    if not accounts.configured() or g.uid:
+    if not accounts.ready() or g.uid:
         return redirect('/account')
     session['login_state'] = secrets.token_urlsafe(32)
     return redirect(accounts.login_url(session['login_state']))
@@ -114,7 +114,7 @@ def login_callback():
     state = session.pop('login_state', None)
     if not state or not secrets.compare_digest(state, request.args.get('state', '')):
         return 'Invalid sign-in session. Please start over.', 400
-    if not request.args.get('code') or not accounts.configured():
+    if not request.args.get('code') or not accounts.ready():
         return redirect('/account?login=cancelled')
     try:
         cookie = accounts.sign_in(request.args['code'])
@@ -140,7 +140,8 @@ def account():
     records = accounts.recent(g.uid) if g.uid else []
     for row in records:
         row['date'] = datetime.fromtimestamp(row['created_at'], timezone.utc).strftime('%d %b %Y, %H:%M UTC')
-    return render_template('account.html', enabled=accounts.configured(), records=records,
+    return render_template('account.html', enabled=accounts.ready(), firebase_settings=accounts.configured(),
+                           server_store=accounts.server_credentials_configured(), records=records,
                            analytics=google.status(_sid()), available=bool(google.config()))
 
 
