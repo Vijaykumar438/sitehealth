@@ -4,22 +4,24 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}SiteHealth - website health check{% endblock %}</title>
-  <meta name="description" content="Paste a website address and get a prioritised report on technical SEO, on-page issues, performance, security and AI-search readiness.">
+  <meta name="description" content="Audit up to 25 public pages. Get evidence-backed website health findings, PageSpeed performance and practical fixes to tackle first.">
+  <link rel="stylesheet" href="{{ url_for('static', filename='fonts/fonts.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 <body>
   <header class="masthead">
     <div class="wrap">
-      <a class="wordmark" href="/"><svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#2256e8"/><path d="M4 17h6l4-10 5 18 3-8h6" fill="none" stroke="white" stroke-width="2.6" stroke-linejoin="round"/></svg>SiteHealth</a>
-      <nav aria-label="Main"><a href="{{ '/account#trends' if g.uid else '/#preview' }}">Trends</a><a href="/#checks">Audit coverage</a><a href="/#integrations">Integrations</a></nav>
+      <a class="wordmark" href="/">SiteHealth</a>
+      <nav aria-label="Main"><a href="/#example">Example report</a><a href="/#checks">What we check</a><a href="/#how">How it works</a></nav>
       <div class="account-actions">
-        {% if request.endpoint != 'account' %}<a href="/account">{{ 'My account' if g.uid else 'Sign in' }}</a>{% endif %}
-        <a class="btn" href="/#url">{{ 'New audit' if audit_id or request.endpoint == 'account' else 'Audit website' }} ↗</a>
+        {% if g.uid %}<a href="/account">My audits</a>{% else %}<a href="/account">Sign in</a>{% endif %}
+        {% if config.REQUIRE_SIGN_IN and not g.uid %}<a class="ts-button" href="/account">Run an audit</a>
+        {% else %}<a class="ts-button" href="/#url">{{ 'New audit' if audit_id or request.endpoint == 'account' else 'Run an audit' }}</a>{% endif %}
       </div>
     </div>
   </header>
   {% block body %}{% endblock %}
-  <footer class="foot"><div class="wrap">Audits cover public pages only and honour robots.txt. Scores are a directional summary, not a ranking guarantee.</div></footer>
+  <footer class="foot"><div class="wrap"><a class="wordmark" href="/">SiteHealth</a><p>Audits cover up to 25 public pages and honour robots.txt. Scores are directional—not a promise of search rankings.</p><div><a href="/#checks">Audit coverage</a><a href="/account">Account</a><a href="/#how">How it works</a></div></div></footer>
   <script src="{{ url_for('static', filename='trends.js') }}"></script>
   {% block scripts %}{% endblock %}
 </body>

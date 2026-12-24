@@ -4,8 +4,8 @@
 <main class="wrap doc account">
   {% if request.args.get('login') %}<p role="alert" class="error">Sign-in was cancelled, expired or could not be completed. Please try again.</p>{% endif %}
   {% if request.args.get('google') == 'denied' %}<p role="alert" class="error">Google access was not granted.</p>{% endif %}
-  <header class="doc-head conn">
-    <div><p class="eyebrow">SiteHealth account</p><h1>{{ 'My audits' if g.uid else 'Keep your audits private' }}</h1></div>
+  <header class="account-head">
+    <div><p class="account-intro">Your saved work</p><h1>{{ 'Your website audits' if g.uid else 'Keep your audits private' }}</h1>{% if g.uid %}<p>Scores, findings and reports saved to this account.</p>{% endif %}</div>
     {% if g.uid %}<div class="account-actions">{{ g.email }}<button class="btn ghost" id="logout">Sign out</button></div>{% endif %}
   </header>
   {% if not g.uid %}
@@ -19,19 +19,18 @@
     {% if not config.REQUIRE_SIGN_IN %}<p class="note"><a href="/#url">Continue as a guest</a> · Anyone with a guest report link can view it.</p>{% endif %}
   </section>
   {% else %}
-  <section class="sec" id="trends" aria-label="Website health trends">
-    <h2>Health trends</h2>
-    <p class="note">Complete an audit to establish your first score.</p>
+  <section class="dashboard-section" id="trends" aria-label="Website health trends">
+    <p class="dashboard-empty">Complete an audit to establish your first score trend.</p>
   </section>
-  <section class="sec">
-    <h2>Recent reports</h2>
+  <section class="dashboard-section" id="reports">
+    <header class="section-heading compact"><div><h2>Recent audits</h2><p>Open a report to review its findings and evidence.</p></div><a class="text-link" href="/#url">Run another audit</a></header>
     {% for row in records %}
     <a class="record" href="{{ url_for('report', audit_id=row.id) }}"{% if row.status == 'done' and row.score is not none %} data-url="{{ row.url }}" data-score="{{ row.score }}" data-time="{{ row.created_at }}"{% endif %}><span>{{ row.url }}<small>{{ row.date }}</small></span>
       <strong>{% if row.score is not none %}{{ row.score }}/100{% else %}{{ row.status|capitalize }}{% endif %} ↗</strong></a>
     {% else %}<p>No audits yet. <a href="/#url">Run your first private audit</a>.</p>{% endfor %}
   </section>
   {% endif %}
-  <section class="sec" id="analytics">
+  <section class="dashboard-section" id="analytics">
     <h2>Google Analytics &amp; Search Console</h2>
     <p>Compare audit findings with visits, engagement and search clicks. Access is read-only. Traffic data is never saved in audit reports.</p>
     {% if analytics.connected %}

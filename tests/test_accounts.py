@@ -1,4 +1,5 @@
 import os
+import json
 import tempfile
 from unittest.mock import Mock
 from urllib.parse import parse_qs, urlparse
@@ -37,10 +38,10 @@ def test_login_separate_from_analytics_and_logout(client, monkeypatch):
     callback = '/auth/login/callback?code=sample&state=' + query['state'][0]
     assert client.get(callback).location == '/account'
     assert client.get(callback).status_code == 400
-    assert b'My account' in client.get('/').data
+    assert b'My audits' in client.get('/').data
     assert client.post('/auth/logout').status_code == 400
     assert client.post('/auth/logout', headers={'X-SiteHealth': '1'}).status_code == 200
-    assert b'My account' not in client.get('/').data
+    assert b'My audits' not in client.get('/').data
 
 
 def test_firebase_exchange_uses_verified_uid(client, monkeypatch):
@@ -109,16 +110,23 @@ def test_vercel_blocks_guest_audits_with_actionable_message(client, monkeypatch)
     web.jobs.submit.assert_not_called()
 
 
-def test_vercel_runs_signed_in_audit_inside_request(client, monkeypatch):
+def test_vercel_streams_signed_in_audit_progress(client, monkeypatch):
     monkeypatch.setenv('VERCEL', '1')
     sign_in(client, 'alice')
     audit_id = 'p_' + 'a' * 24
     monkeypatch.setattr(accounts, 'create', Mock(return_value=audit_id))
-    inline = Mock()
+    monkeypatch.setattr(accounts, 'update', Mock())
+    def inline(key, url, update):
+        update(key, status='running', stage='Crawling pages (2/5)', progress=34)
+        update(key, status='done', stage='Complete', progress=100)
     monkeypatch.setattr(web.jobs, 'run_inline', inline)
-    response = client.post('/api/audits', json={'url': 'https://example.org/', 'private': True})
-    assert response.status_code == 202 and response.json['id'] == audit_id
-    inline.assert_called_once()
+    response = client.post('/api/audits', json={'url': 'https://example.org/', 'private': True}, buffered=True)
+    assert response.status_code == 200
+    assert response.mimetype == 'application/x-ndjson'
+    events = [json.loads(line) for line in response.get_data(as_text=True).splitlines()]
+    assert events[0] == {'type': 'started', 'id': audit_id}
+    assert {'type': 'progress', 'stage': 'Crawling pages (2/5)', 'progress': 34} in events
+    assert {'type': 'finished', 'id': audit_id} in events
     web.jobs.submit.assert_not_called()
 
 

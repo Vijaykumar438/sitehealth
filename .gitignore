@@ -1,4 +1,5 @@
 .venv/
+.taste-skill/
 .vercel/
 .pytest_cache/
 .ruff_cache/

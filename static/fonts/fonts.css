@@ -1,0 +1,15 @@
+/* Bricolage Grotesque and Figtree are licensed under the SIL Open Font License 1.1. See the accompanying OFL files. */
+@font-face {
+  font-family: "Bricolage Grotesque";
+  src: url("bricolage-grotesque-latin.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 400 800;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Figtree";
+  src: url("figtree-latin.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+}

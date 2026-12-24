@@ -1,5 +1,6 @@
 """SiteHealth - AI-assisted website health checker."""
 import os
+import queue
 import re
 import secrets
 import threading
@@ -9,7 +10,7 @@ from concurrent.futures import ThreadPoolExecutor
 from functools import partial
 from datetime import datetime, timezone
 
-from flask import Flask, g, jsonify, redirect, render_template, request, session
+from flask import Flask, Response, g, jsonify, redirect, render_template, request, session, stream_with_context
 from google.api_core.exceptions import GoogleAPICallError
 
 BASE = os.path.dirname(os.path.abspath(__file__))
@@ -183,7 +184,38 @@ def create_audit():
     if g.uid:
         audit_id = accounts.create(g.uid, url)
         if os.environ.get("VERCEL") == "1":
-            jobs.run_inline(audit_id, url, partial(accounts.update, g.uid))
+            events = queue.Queue()
+            update_record = partial(accounts.update, g.uid)
+
+            def progress_update(key, **fields):
+                update_record(key, **fields)
+                if 'progress' in fields or 'stage' in fields:
+                    events.put({"type": "progress", "progress": fields.get("progress"),
+                                "stage": fields.get("stage")})
+
+            def stream_audit():
+                yield jsonify(type="started", id=audit_id).get_data(as_text=True)
+
+                def run():
+                    try:
+                        jobs.run_inline(audit_id, url, progress_update)
+                    except Exception:
+                        events.put({"type": "error", "message": "The audit could not be saved. Check Firebase Firestore permissions and try again."})
+                    finally:
+                        events.put({"type": "finished", "id": audit_id})
+
+                worker = threading.Thread(target=run, name="sitehealth-vercel-audit", daemon=True)
+                worker.start()
+                while worker.is_alive() or not events.empty():
+                    try:
+                        event = events.get(timeout=10)
+                    except queue.Empty:
+                        yield '{"type":"heartbeat"}\n'
+                        continue
+                    yield jsonify(event).get_data(as_text=True)
+
+            return Response(stream_with_context(stream_audit()), mimetype="application/x-ndjson",
+                            headers={"Cache-Control": "no-cache, no-transform", "X-Accel-Buffering": "no"})
         else:
             jobs.submit(audit_id, url, partial(accounts.update, g.uid))
     else:
