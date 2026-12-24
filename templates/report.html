@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Website health report - SiteHealth{% endblock %}
+{% block body %}
+<main class="wrap doc" id="report" data-audit-id="{{ audit_id }}">
+  <section id="progress" class="progress">
+    <p class="eyebrow">Running check</p>
+    <h1 id="site-title">Starting...</h1>
+    <p id="stage" class="muted" role="status">Queued</p>
+    <div class="track"><div id="bar-fill"></div></div>
+    <p id="fail" class="error" role="alert" hidden></p>
+    <a href="/#url">Start another audit</a>
+  </section>
+  <div id="result" hidden></div>
+</main>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='charts.js') }}"></script>
+<script src="{{ url_for('static', filename='report.js') }}"></script>{% endblock %}

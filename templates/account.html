@@ -1,0 +1,46 @@
+{% extends 'base.html' %}
+{% block title %}Account · SiteHealth{% endblock %}
+{% block body %}
+<main class="wrap doc account">
+  {% if request.args.get('login') %}<p role="alert" class="error">Sign-in was cancelled, expired or could not be completed. Please try again.</p>{% endif %}
+  {% if request.args.get('google') == 'denied' %}<p role="alert" class="error">Google access was not granted.</p>{% endif %}
+  <header class="doc-head conn">
+    <div><p class="eyebrow">SiteHealth account</p><h1>{{ 'My audits' if g.uid else 'Keep your audits private' }}</h1></div>
+    {% if g.uid %}<div class="account-actions">{{ g.email }}<button class="btn ghost" id="logout">Sign out</button></div>{% endif %}
+  </header>
+  {% if not g.uid %}
+  <section class="sec">
+    <h2>Sign in with Google</h2>
+    <p>Save new reports, compare scores and return to your audits on any device. Analytics access is optional and requested separately.</p>
+    {% if enabled %}<a class="btn" href="/auth/login">Continue with Google →</a>
+    {% else %}<p class="note">Sign-in is unavailable until the administrator configures Firebase Authentication.</p>{% endif %}
+    <p class="note"><a href="/#url">Continue as a guest</a> · Anyone with a guest report link can view it.</p>
+  </section>
+  {% else %}
+  <section class="sec">
+    <h2>Recent reports</h2>
+    {% for row in records %}
+    <a class="record" href="{{ url_for('report', audit_id=row.id) }}"><span>{{ row.url }}<small>{{ row.date }}</small></span>
+      <strong>{% if row.score is not none %}{{ row.score }}/100{% else %}{{ row.status|capitalize }}{% endif %} ↗</strong></a>
+    {% else %}<p>No audits yet. <a href="/#url">Run your first private audit</a>.</p>{% endfor %}
+  </section>
+  {% endif %}
+  <section class="sec" id="analytics">
+    <h2>Google Analytics &amp; Search Console</h2>
+    <p>Compare audit findings with visits, engagement and search clicks. Access is read-only. Traffic data is never saved in audit reports.</p>
+    {% if analytics.connected %}
+      <div class="conn"><strong>Connected · {{ analytics.email or 'Google account' }}</strong><button class="btn ghost" id="disconnect">Disconnect</button></div>
+      {% if analytics.services.ga4 and available %}
+        <div class="controls" id="properties" hidden><label>Default GA4 property<select id="ga4"><option value="">Choose in each report</option></select></label><button class="btn" id="save">Save selection</button></div>
+      {% else %}<p class="note">Analytics access is unavailable. Check server settings or reconnect with Analytics permission.</p>{% endif %}
+      <p class="note">Open a report and select Search &amp; traffic to view data. Disconnect before switching Google accounts.</p>
+    {% elif not available %}<p class="note">Google Analytics is not configured on this server.</p>
+    {% else %}
+      <a class="btn" href="/auth/google/start?return=/account">Connect Google Analytics</a>
+    {% endif %}
+    {% if not g.uid %}<p class="note">Guest connections apply only to this browser session. Sign in first to save a connection across devices.</p>{% endif %}
+  </section>
+  <p role="status" id="message"></p>
+</main>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='account.js') }}"></script>{% endblock %}
