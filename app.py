@@ -32,6 +32,7 @@ _load_env(os.path.join(BASE, ".env"))
 from sitehealth import accounts, google, jobs, safe_http, store  # noqa: E402  (after env is loaded)
 
 app = Flask(__name__)
+app.config['REQUIRE_SIGN_IN'] = os.environ.get('VERCEL') == '1'
 app.config["MAX_CONTENT_LENGTH"] = 4096
 app.secret_key = os.environ.get("SECRET_KEY") or secrets.token_hex(32)
 if not os.environ.get("SECRET_KEY"):

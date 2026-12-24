@@ -1,5 +1,6 @@
 (function () {
   var form = document.getElementById('audit-form');
+  if (!form) return;
   var err = document.getElementById('form-error');
   var btn = document.getElementById('go');
   var label = btn.textContent;
@@ -8,7 +9,7 @@
     e.preventDefault();
     err.hidden = true;
     btn.disabled = true;
-    btn.textContent = 'Starting...';
+    btn.textContent = 'Auditing…';
     fetch('/api/audits', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },

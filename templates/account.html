@@ -16,13 +16,17 @@
     {% else %}
       <p class="note">Sign-in is unavailable: {% if not firebase_settings %}Firebase Authentication and Google sign-in settings are incomplete in the server environment.{% elif not server_store %}the server has no Firebase Admin credentials. For Vercel, add a server-only <strong>FIREBASE_SERVICE_ACCOUNT_JSON</strong> environment variable containing the service-account JSON; then redeploy.{% else %}Firebase Admin initialization is unavailable. Check the server logs.{% endif %}</p>
     {% endif %}
-    <p class="note"><a href="/#url">Continue as a guest</a> · Anyone with a guest report link can view it.</p>
+    {% if not config.REQUIRE_SIGN_IN %}<p class="note"><a href="/#url">Continue as a guest</a> · Anyone with a guest report link can view it.</p>{% endif %}
   </section>
   {% else %}
+  <section class="sec" id="trends" aria-label="Website health trends">
+    <h2>Health trends</h2>
+    <p class="note">Complete an audit to establish your first score.</p>
+  </section>
   <section class="sec">
     <h2>Recent reports</h2>
     {% for row in records %}
-    <a class="record" href="{{ url_for('report', audit_id=row.id) }}"><span>{{ row.url }}<small>{{ row.date }}</small></span>
+    <a class="record" href="{{ url_for('report', audit_id=row.id) }}"{% if row.status == 'done' and row.score is not none %} data-url="{{ row.url }}" data-score="{{ row.score }}" data-time="{{ row.created_at }}"{% endif %}><span>{{ row.url }}<small>{{ row.date }}</small></span>
       <strong>{% if row.score is not none %}{{ row.score }}/100{% else %}{{ row.status|capitalize }}{% endif %} ↗</strong></a>
     {% else %}<p>No audits yet. <a href="/#url">Run your first private audit</a>.</p>{% endfor %}
   </section>

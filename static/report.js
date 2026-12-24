@@ -299,7 +299,6 @@
         return h('li', '', [h('div', '', kids)]);
       })));
     }
-    link(sum, 'priorities', 'Priorities');
     out.appendChild(sum);
 
     // Scores by area
@@ -310,19 +309,19 @@
     }))]));
     link(areas, 'areas', 'Category scores');
 
-    // Score history (needs at least two checks of the same address)
-    var hist = section('Score over time');
+    overview.appendChild(areas);
     if (history.length >= 2) {
-      hist.appendChild(SHCharts.line({
-        label: 'Overall score over time', color: 'ink', markers: true, yMin: 0, yMax: 100, height: 140,
-        points: history.map(function (x) { return { label: new Date(x.created_at * 1000).toISOString(), y: x.score }; })
-      }));
-      overview.appendChild(hist);
-      out.appendChild(areas);
+      var hist = h('section', 'sec');
+      link(hist, 'trends', 'Trends');
+      out.insertBefore(hist, sum);
+      SHTrends(hist, history.map(function (x) {
+        return {time: x.created_at, score: x.score, href: '/report/' + encodeURIComponent(x.id)};
+      }), 'Latest audits for this URL');
     } else {
-      overview.appendChild(areas);
       overview.querySelector('.score').appendChild(T('p', 'note', 'Audit this address again later to see your score history.'));
     }
+
+    link(sum, 'priorities', 'Priorities');
 
     // Server response per page
     var timed = r.pages.filter(function (p) { return p.ttfb_ms != null; })

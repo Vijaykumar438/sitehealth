@@ -11,7 +11,7 @@
   <header class="masthead">
     <div class="wrap">
       <a class="wordmark" href="/"><svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#2256e8"/><path d="M4 17h6l4-10 5 18 3-8h6" fill="none" stroke="white" stroke-width="2.6" stroke-linejoin="round"/></svg>SiteHealth</a>
-      <nav aria-label="Main"><a href="/#preview">Sample report</a><a href="/#checks">Audit coverage</a><a href="/#integrations">Integrations</a></nav>
+      <nav aria-label="Main"><a href="{{ '/account#trends' if g.uid else '/#preview' }}">Trends</a><a href="/#checks">Audit coverage</a><a href="/#integrations">Integrations</a></nav>
       <div class="account-actions">
         {% if request.endpoint != 'account' %}<a href="/account">{{ 'My account' if g.uid else 'Sign in' }}</a>{% endif %}
         <a class="btn" href="/#url">{{ 'New audit' if audit_id or request.endpoint == 'account' else 'Audit website' }} ↗</a>
@@ -20,6 +20,7 @@
   </header>
   {% block body %}{% endblock %}
   <footer class="foot"><div class="wrap">Audits cover public pages only and honour robots.txt. Scores are a directional summary, not a ranking guarantee.</div></footer>
+  <script src="{{ url_for('static', filename='trends.js') }}"></script>
   {% block scripts %}{% endblock %}
 </body>
 </html>

@@ -2,8 +2,12 @@
 {% block body %}
 <main class="wrap">
   <section class="intro">
-    <h1>See what’s slowing your site down.<br><span>Know what to fix first.</span></h1>
-    <p class="lede">Check SEO, page speed and content quality in one audit. Get a ranked list of fixes with evidence from your pages.</p>
+    <h1>What changed on your site?</h1>
+    <p class="lede">Audit SEO, speed and content. See what needs fixing now, then track whether your changes helped.</p>
+    {% if config.REQUIRE_SIGN_IN and not g.uid %}
+    <a class="btn" id="url" href="/account">Sign in to run an audit →</a>
+    <p class="fine"><a href="#preview">Explore sample trends</a></p>
+    {% else %}
     <form id="audit-form" class="audit-form" data-private="{{ 'yes' if g.uid else 'no' }}" novalidate>
       <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="12" r="10"/><ellipse cx="12" cy="12" rx="4" ry="10"/><path d="M2 12h20"/></svg>
       <input id="url" name="url" type="text" inputmode="url" placeholder="Enter your website URL" autocapitalize="none" spellcheck="false" aria-label="Website address" required>
@@ -11,26 +15,11 @@
     </form>
     <p id="form-error" class="error" role="alert" hidden></p>
     <p class="fine">{% if g.uid %}Private audit · Saved to <a href="/account">your account</a>{% else %}Guest reports are visible to anyone with the link. <a href="/account">Sign in for private history</a>.{% endif %}</p>
+    {% endif %}
   </section>
 
   <section id="preview" aria-label="Sample audit report">
-    <header><h2>example.com</h2><span>Sample report</span></header>
-    <div class="snapshot">
-      <div><h3>Health score</h3><div class="num good">92<small>/100</small></div><strong>Excellent</strong></div>
-      <div><h3>Score history</h3>
-        <svg viewBox="0 0 320 120" role="img" aria-label="Scores from the last eight sample audits: 68, 75, 73, 82, 81, 86, 84, 92">
-          <path stroke="#e2e8f1" stroke-dasharray="4 4" d="M0 18H320M0 58H320M0 98H320"/>
-          <path fill="#edf3ff" d="M4 98L48 77 92 83 136 56 180 59 224 44 268 50 312 26V112H4Z"/>
-          <path fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round" d="M4 98L48 77 92 83 136 56 180 59 224 44 268 50 312 26"/><circle cx="312" cy="26" r="5" fill="currentColor"/>
-        </svg>
-        Last 8 audits
-      </div>
-      <div><h3>Scores by area</h3>
-        {% for name, value in [('Technical SEO',90), ('On-page SEO',96), ('Performance',82), ('Content',94)] %}
-        <label>{{ name }} <progress value="{{ value }}" max="100"></progress> {{ value }}</label>
-        {% endfor %}
-      </div>
-    </div>
+    <div id="sample-trends"><h2>Health trends · Sample report</h2></div>
     <details class="finding"><summary><span class="sev warning">Warning</span><span class="ft">Missing page titles</span><span class="fc">3 pages</span></summary>
       <div class="fb"><dl><dt>Evidence</dt><dd>The About, Pricing and Contact pages have empty title tags.</dd><dt>Why it matters</dt><dd>Visitors may struggle to tell the pages apart in search results.</dd><dt>How to fix</dt><dd>Give each page a distinct title that describes its purpose.</dd></dl></div>
     </details>
