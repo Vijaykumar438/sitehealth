@@ -1,13 +1,13 @@
 # SiteHealth - AI website health checker
 
-Enter a URL, get a scored health report: technical SEO, on-page, content, performance, security and AI-search readiness. Every finding has Evidence / Impact / Fix / Confidence (per `WEbanalytics/resources/references/llm-audit-rubric.md`).
+Enter a URL, get a scored health report: technical SEO, on-page, content, performance, security and AI-search readiness. Every finding has Evidence / Impact / Fix / Confidence.
 
 ## Run
 
 ```powershell
 cd SiteHealth
 python -m venv .venv; .\.venv\Scripts\Activate.ps1
-pip install -r requirements.txt
+pip install -r requirements-dev.txt   # requirements.txt is the runtime set used on Vercel
 if (!(Test-Path .env)) { Copy-Item .env.example .env }
 python app.py              # http://127.0.0.1:5100
 python -m pytest tests
@@ -24,14 +24,14 @@ jobs.py (thread pool)
    |-- safe_http.py   SSRF-safe fetch (public IPs only, every redirect hop re-checked)
    |-- crawler.py     robots-aware same-site crawl + sitemap seeding -> per-page evidence
    |-- psi.py         Google PageSpeed / Core Web Vitals (parallel)
-   |-- checks.py      ~40 checks -> findings (reuses vendor/ scripts from WEbanalytics)
+   |-- checks.py      ~40 checks -> findings (uses the parsers in vendor/)
    |-- scoring.py     category + overall score, priority, quick-win/strategic
    |-- ai.py          LLM summary (optional) with rule-based fallback
    |-- accounts.py    Firebase Authentication and private Firestore reports
    `-- store.py       SQLite, shareable guest /report/<id>
 ```
 
-`sitehealth/vendor/` holds scripts copied from `WEbanalytics/scripts` (`parse_html`, `readability`, `robots_checker`, `llms_txt_checker`, `security_headers`). `parse_html.py` has one patch (JSON-LD lists / `@graph`). The originals fetch URLs without SSRF protection, so only their pure parsing functions are used; all network access goes through `safe_http.py`.
+`sitehealth/vendor/` holds parsing scripts adapted from the [seo-agentic](https://github.com/buithang/seo-agentic) project. `parse_html.py` and `validate_schema.py` carry local patches (JSON-LD lists / `@graph`, fewer false positives). The originals also contain command-line and URL-fetching code that is not used here: only the pure parsing functions are called, and all network access goes through `safe_http.py`.
 
 ## Configuration (env or `.env`)
 
@@ -39,10 +39,11 @@ jobs.py (thread pool)
 |---|---|---|
 | `LLM_API_KEY`, `LLM_BASE_URL`, `LLM_MODEL` | OpenAI-compatible API for AI summary and E-E-A-T review. All three must be set (no defaults in code) | off (rule-based) |
 | `PSI_API_KEY` | PageSpeed Insights key | none (rate-limited) |
+| `FIREBASE_PROJECT_ID`, `FIREBASE_WEB_API_KEY`, `FIREBASE_LOGIN_URI`, `FIREBASE_SERVICE_ACCOUNT_JSON` or `GOOGLE_APPLICATION_CREDENTIALS` | Firebase sign-in and Firestore (see below) | off |
 | `MAX_PAGES` | pages per audit | 25 |
 | `AUDITS_PER_HOUR` | per-IP limit | 10 |
 | `MAX_CONCURRENT_AUDITS` | worker threads | 2 |
-| `PORT`, `HOST`, `DEV` | server | 5100, 127.0.0.1 |
+| `PORT`, `HOST` | local server | 5100, 127.0.0.1 |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI` | enables "Connect Google" | off |
 | `SECRET_KEY` | signs session cookies and encrypts stored Google refresh tokens (set it, or connections reset on restart) | random per start |
 | `COOKIE_SECURE` | set `1` when served over HTTPS | 0 |
@@ -75,10 +76,6 @@ Scopes are read-only (`webmasters.readonly`, `analytics.readonly`). Traffic data
 
 ## Production notes
 
-- Put behind a reverse proxy (TLS) and set `HOST=0.0.0.0`. Behind a proxy, `request.remote_addr` is the proxy: add `ProxyFix` before relying on the per-IP limit.
-- `safe_http` checks DNS before each request; a DNS-rebinding race is still theoretically possible. For hostile multi-tenant use, run the worker in a network-isolated container with no access to internal ranges.
-- Move to Postgres + a real queue (RQ/Celery) when you need multiple servers.
-
-## Roadmap (what ZeroFlagged adds beyond this MVP)
-
-Scheduled re-audits, competitor and keyword gap analysis, content briefs, JS-rendered crawling and PDF export.
+- Behind a proxy (including Vercel) `request.remote_addr` is the proxy: add `ProxyFix` before relying on the per-IP limit.
+- `safe_http` checks DNS before each request; a DNS-rebinding race is still theoretically possible. For hostile multi-tenant use, run the crawler in a network-isolated environment.
+- Not built yet: scheduled re-audits, competitor and keyword analysis, content briefs, JS-rendered crawling, PDF export.

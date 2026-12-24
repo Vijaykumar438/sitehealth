@@ -353,8 +353,10 @@ def google_report():
 
 if __name__ == "__main__":
     port = int(os.environ.get("PORT", "5100"))
-    if os.environ.get("DEV"):
-        app.run(host="127.0.0.1", port=port, debug=False)
+    host = os.environ.get("HOST", "127.0.0.1")
+    try:
+        from waitress import serve  # local production-style server (requirements-dev.txt)
+    except ImportError:
+        app.run(host=host, port=port, debug=False)
     else:
-        from waitress import serve
-        serve(app, host=os.environ.get("HOST", "127.0.0.1"), port=port, threads=8)
+        serve(app, host=host, port=port, threads=8)
