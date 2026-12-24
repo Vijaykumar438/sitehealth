@@ -18,7 +18,7 @@ BASE = os.path.dirname(os.path.abspath(__file__))
 def _load_env(path):
     if not os.path.exists(path):
         return
-    with open(path, encoding="utf-8") as fh:
+    with open(path, encoding="utf-8-sig") as fh:
         for line in fh:
             line = line.strip()
             if line and not line.startswith("#") and "=" in line:
@@ -37,7 +37,7 @@ app.secret_key = os.environ.get("SECRET_KEY") or secrets.token_hex(32)
 if not os.environ.get("SECRET_KEY"):
     print("WARNING: SECRET_KEY is not set; sessions and Google connections reset on every restart.")
 app.config.update(SESSION_COOKIE_HTTPONLY=True, SESSION_COOKIE_SAMESITE="Lax",
-                  SESSION_COOKIE_SECURE=os.environ.get("COOKIE_SECURE") == "1",
+                  SESSION_COOKIE_SECURE=os.environ.get("COOKIE_SECURE") == "1" or os.environ.get("VERCEL") == "1",
                   PERMANENT_SESSION_LIFETIME=60 * 60 * 24 * 30)
 google.set_secret(app.secret_key)
 store.init()

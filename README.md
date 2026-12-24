@@ -35,18 +35,30 @@ jobs.py (thread pool)
 
 ## Configuration (env or `.env`)
 
-| Variable | Purpose | Default |
+Copy `.env.example` to `.env` locally. On Vercel, add the same names under **Project → Settings → Environment Variables** (Production) and redeploy after any change. Blank values are ignored.
+
+**Required for sign-in and private saved reports** (all of them; otherwise `/account` shows sign-in as unavailable):
+
+| Variable | Purpose |
+|---|---|
+| `FIREBASE_PROJECT_ID` | Firebase project ID |
+| `FIREBASE_WEB_API_KEY` | Firebase web API key (used server-side to exchange the Google ID token) |
+| `FIREBASE_LOGIN_URI` | Sign-in callback URL, e.g. `https://<domain>/auth/login/callback`. Must be an authorised redirect URI on the OAuth client |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Web OAuth client from the same Google Cloud project |
+| `SECRET_KEY` | Long random string; signs session cookies and encrypts stored Google refresh tokens. Changing it signs everyone out and requires reconnecting Google |
+| `FIREBASE_SERVICE_ACCOUNT_JSON` **or** `GOOGLE_APPLICATION_CREDENTIALS` | Server access to Firestore. Use the JSON variable on Vercel. Locally use a key file path outside the repo, or `gcloud auth application-default login` |
+
+**Optional features:**
+
+| Variable | Purpose | If unset |
 |---|---|---|
-| `LLM_API_KEY`, `LLM_BASE_URL`, `LLM_MODEL` | OpenAI-compatible API for AI summary and E-E-A-T review. All three must be set (no defaults in code) | off (rule-based) |
-| `PSI_API_KEY` | PageSpeed Insights key | none (rate-limited) |
-| `FIREBASE_PROJECT_ID`, `FIREBASE_WEB_API_KEY`, `FIREBASE_LOGIN_URI`, `FIREBASE_SERVICE_ACCOUNT_JSON` or `GOOGLE_APPLICATION_CREDENTIALS` | Firebase sign-in and Firestore (see below) | off |
-| `MAX_PAGES` | pages per audit | 25 |
-| `AUDITS_PER_HOUR` | per-IP limit | 10 |
-| `MAX_CONCURRENT_AUDITS` | worker threads | 2 |
-| `PORT`, `HOST` | local server | 5100, 127.0.0.1 |
-| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI` | enables "Connect Google" | off |
-| `SECRET_KEY` | signs session cookies and encrypts stored Google refresh tokens (set it, or connections reset on restart) | random per start |
-| `COOKIE_SECURE` | set `1` when served over HTTPS | 0 |
+| `GOOGLE_REDIRECT_URI` | Callback for the Analytics / Search Console connection, e.g. `https://<domain>/auth/google/callback` (also needs the client ID and secret above) | Analytics connection off |
+| `LLM_API_KEY`, `LLM_BASE_URL`, `LLM_MODEL` | OpenAI-compatible API for the AI summary and E-E-A-T review. All three are required together | Rule-based summary |
+| `PSI_API_KEY` | PageSpeed Insights key | PSI is heavily rate-limited |
+
+**Tuning (defaults are fine; leave out unless you need to change them):** `MAX_PAGES` (25), `AUDITS_PER_HOUR` per IP (10), `MAX_CONCURRENT_AUDITS` (2), `HOST` (127.0.0.1), `PORT` (5100), `COOKIE_SECURE` (set to `1` on HTTPS hosts other than Vercel), `SITEHEALTH_DB` (guest SQLite path, local use).
+
+**Set automatically by the platform (do not add):** `VERCEL`, `VERCEL_PROJECT_ID`, `K_SERVICE`.
 
 ## Firebase accounts and private reports
 
