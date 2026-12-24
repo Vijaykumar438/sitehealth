@@ -17,14 +17,30 @@ from firebase_admin import auth, credentials, firestore
 from . import google
 
 
+def _service_account():
+    """Parsed service-account JSON from the environment, or None when absent or malformed."""
+    raw = os.getenv('FIREBASE_SERVICE_ACCOUNT_JSON', '').strip()
+    try:
+        data = json.loads(raw) if raw else None
+    except ValueError:
+        return None
+    ok = isinstance(data, dict) and data.get('private_key') and data.get('project_id')
+    return data if ok else None
+
+
+def project_id():
+    """FIREBASE_PROJECT_ID, or the project the service-account JSON belongs to."""
+    return os.getenv('FIREBASE_PROJECT_ID', '').strip() or (_service_account() or {}).get('project_id', '')
+
+
 def configured():
-    return all(os.getenv(k, '').strip() for k in (
-        'FIREBASE_PROJECT_ID', 'FIREBASE_WEB_API_KEY', 'FIREBASE_LOGIN_URI',
+    return bool(project_id()) and all(os.getenv(k, '').strip() for k in (
+        'FIREBASE_WEB_API_KEY', 'FIREBASE_LOGIN_URI',
         'GOOGLE_CLIENT_ID', 'GOOGLE_CLIENT_SECRET', 'SECRET_KEY'))
 
 
 def server_credentials_configured():
-    if os.getenv('FIREBASE_SERVICE_ACCOUNT_JSON', '').strip():
+    if _service_account():
         return True
     path = os.getenv('GOOGLE_APPLICATION_CREDENTIALS', '').strip()
     if path and Path(path).is_file():
@@ -42,9 +58,9 @@ def ready():
 
 
 if ready():
-    raw_credential = os.getenv('FIREBASE_SERVICE_ACCOUNT_JSON', '').strip()
-    credential = credentials.Certificate(json.loads(raw_credential)) if raw_credential else None
-    firebase_admin.initialize_app(credential=credential, options={'projectId': os.environ['FIREBASE_PROJECT_ID']})
+    account_info = _service_account()
+    credential = credentials.Certificate(account_info) if account_info else None
+    firebase_admin.initialize_app(credential=credential, options={'projectId': project_id()})
 
 
 def login_url(state):

@@ -41,7 +41,7 @@ Copy `.env.example` to `.env` locally. On Vercel, add the same names under **Pro
 
 | Variable | Purpose |
 |---|---|
-| `FIREBASE_PROJECT_ID` | Firebase project ID |
+| `FIREBASE_PROJECT_ID` | Firebase project ID. Optional when `FIREBASE_SERVICE_ACCOUNT_JSON` is set (the JSON names its project); needed with local `gcloud` credentials or a key file path |
 | `FIREBASE_WEB_API_KEY` | Firebase web API key (used server-side to exchange the Google ID token) |
 | `FIREBASE_LOGIN_URI` | Sign-in callback URL, e.g. `https://<domain>/auth/login/callback`. Must be an authorised redirect URI on the OAuth client |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Web OAuth client from the same Google Cloud project |
