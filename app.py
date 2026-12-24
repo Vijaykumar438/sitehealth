@@ -166,6 +166,8 @@ def create_audit():
     body = request.get_json(silent=True) or {}
     if not isinstance(body, dict):
         return jsonify(error='Invalid request.'), 400
+    if os.environ.get("VERCEL") == "1" and not g.uid:
+        return jsonify(error="Sign in before starting an audit. Guest reports use temporary Vercel storage and can disappear before loading."), 401
     if body.get('private') and not g.uid:
         return jsonify(error='Sign in again to save a private audit.'), 401
     try:
@@ -179,7 +181,10 @@ def create_audit():
         return jsonify(error="Too many audits from your address. Please try again later."), 429
     if g.uid:
         audit_id = accounts.create(g.uid, url)
-        jobs.submit(audit_id, url, partial(accounts.update, g.uid))
+        if os.environ.get("VERCEL") == "1":
+            jobs.run_inline(audit_id, url, partial(accounts.update, g.uid))
+        else:
+            jobs.submit(audit_id, url, partial(accounts.update, g.uid))
     else:
         audit_id = store.create(url)
         jobs.submit(audit_id, url)
@@ -190,6 +195,8 @@ def create_audit():
 def get_audit(audit_id):
     audit = _audit(audit_id)
     if not audit:
+        if os.environ.get("VERCEL") == "1" and not accounts.private(audit_id):
+            return jsonify(error="This guest report was stored on temporary Vercel storage and is no longer available. Sign in before running audits to save them in your account."), 404
         return jsonify(error="Audit not found."), 404
     history = []
     if audit['result']:

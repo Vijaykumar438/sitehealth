@@ -19,6 +19,11 @@ def submit(audit_id: str, url: str, update=None):
     _executor.submit(_run, audit_id, url, update or store.update)
 
 
+def run_inline(audit_id: str, url: str, update=None):
+    """Run within the request on Vercel; detached threads may be frozen after returning."""
+    _run(audit_id, url, update or store.update)
+
+
 def _run(audit_id: str, url: str, update):
     started = time.time()
     try:

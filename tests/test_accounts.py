@@ -101,6 +101,34 @@ def test_expired_session_does_not_create_guest_audit(client, monkeypatch):
     web.jobs.submit.assert_not_called()
 
 
+def test_vercel_blocks_guest_audits_with_actionable_message(client, monkeypatch):
+    monkeypatch.setenv('VERCEL', '1')
+    response = client.post('/api/audits', json={'url': 'https://example.org/'})
+    assert response.status_code == 401
+    assert 'Sign in before starting an audit' in response.json['error']
+    web.jobs.submit.assert_not_called()
+
+
+def test_vercel_runs_signed_in_audit_inside_request(client, monkeypatch):
+    monkeypatch.setenv('VERCEL', '1')
+    sign_in(client, 'alice')
+    audit_id = 'p_' + 'a' * 24
+    monkeypatch.setattr(accounts, 'create', Mock(return_value=audit_id))
+    inline = Mock()
+    monkeypatch.setattr(web.jobs, 'run_inline', inline)
+    response = client.post('/api/audits', json={'url': 'https://example.org/', 'private': True})
+    assert response.status_code == 202 and response.json['id'] == audit_id
+    inline.assert_called_once()
+    web.jobs.submit.assert_not_called()
+
+
+def test_vercel_explains_missing_guest_report(client, monkeypatch):
+    monkeypatch.setenv('VERCEL', '1')
+    response = client.get('/api/audits/guest-report-id')
+    assert response.status_code == 404
+    assert 'temporary Vercel storage' in response.json['error']
+
+
 def test_account_google_property(client, monkeypatch):
     sign_in(client, 'alice')
     ref = Mock()
